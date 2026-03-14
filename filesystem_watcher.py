@@ -3,12 +3,23 @@ import os
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 from orchestrator import process_file
+from pathlib import Path
 
 class NewFileHandler(FileSystemEventHandler):
+
     def on_created(self, event):
-        if not event.is_directory:
-            print(f"Detected new file: {event.src_path}") # Added for debugging
-            process_file(event.src_path)
+        if event.is_directory:
+            return
+
+        file_path = Path(event.src_path)
+        file_name = file_path.name
+
+        # 🔒 Process ONLY .txt files (Bronze Safe Mode)
+        if file_path.suffix != ".txt":
+            return
+
+        print("Detected new file:", file_path)
+        process_file(str(file_path))
 
 if __name__ == "__main__":
     path = "AI_Employee_Vault/Inbox"

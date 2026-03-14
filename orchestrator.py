@@ -1,34 +1,51 @@
 import os
 import shutil
-from datetime import datetime
+import time
+from pathlib import Path
 
-def get_file_type(file_path):
-    _, file_extension = os.path.splitext(file_path)
-    return file_extension.lower()
+# ====== CONFIG ======
+VAULT_PATH = Path("AI_Employee_Vault")
+INBOX_PATH = VAULT_PATH / "Inbox"
+DONE_PATH = VAULT_PATH / "Done"
+
+# Ensure Done folder exists
+DONE_PATH.mkdir(parents=True, exist_ok=True)
+
 
 def process_file(file_path):
-    file_type = get_file_type(file_path)
-    if file_type in ['.txt', '.md', '.csv', '.pdf']:
-        # Placeholder for content extraction and summarization
-        summary_content = f"Summary of {os.path.basename(file_path)}"
-        
-        summary_file_name = f"summary_{os.path.basename(file_path)}.md"
-        # Ensure the summary file is created in the same directory as the original for now,
-        # then moved together.
-        temp_summary_file_path = os.path.join(os.path.dirname(file_path), summary_file_name)
-        
-        with open(temp_summary_file_path, 'w') as f:
-            f.write(summary_content)
-        
-        shutil.move(file_path, 'AI_Employee_Vault/Done/')
-        shutil.move(temp_summary_file_path, 'AI_Employee_Vault/Done/')
-        
-        log_action(f"Processed and moved '{os.path.basename(file_path)}' and its summary to Done.")
-    else:
-        shutil.move(file_path, 'AI_Employee_Vault/Needs_Action/')
-        log_action(f"Moved unrecognized file '{os.path.basename(file_path)}' to Needs_Action.")
+    file_path = Path(file_path)
 
-def log_action(action):
-    with open('Dashboard.md', 'a') as f:
-        f.write(f"[{datetime.now()}] {action}\n")
+    print(f"Processing file: {file_path.name}")
 
+    # ===== Create summary file =====
+    summary_filename = f"summary_{file_path.name}.md"
+    summary_path = INBOX_PATH / summary_filename
+
+    summary_content = f"""---
+original_file: {file_path.name}
+processed_at: {time.strftime('%Y-%m-%d %H:%M:%S')}
+status: completed
+---
+
+# File Summary
+
+This file **{file_path.name}** was processed successfully.
+
+"""
+
+    summary_path.write_text(summary_content)
+    print(f"Created summary: {summary_filename}")
+
+    # ===== Move original file to Done safely =====
+    destination = DONE_PATH / file_path.name
+
+    try:
+        # If file already exists in Done → delete it
+        if destination.exists():
+            destination.unlink()
+
+        shutil.move(str(file_path), str(destination))
+        print(f"Moved {file_path.name} to Done folder")
+
+    except Exception as e:
+        print(f"Error while moving file: {e}")
